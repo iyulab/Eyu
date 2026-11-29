@@ -13,6 +13,7 @@ every published version has a section here.
 ### Changed
 
 - Built against HoneAI.Abstractions 0.20.0 (from 0.17.0); no change to what Eyu proposes.
+- Built against Formbase.Core 0.38.0 (from 0.37.0); the adapter reads declarations and filed records as before.
 
 ## 0.25.0
 

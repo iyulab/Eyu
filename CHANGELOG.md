@@ -20,8 +20,9 @@ every published version has a section here.
 
 - Built against HoneAI.Abstractions 0.22.0 (from 0.17.0); no change to what Eyu proposes.
 - Built against Formbase.Core 0.39.1 (from 0.37.0); the adapter reads declarations and filed records as before.
-- Built with the .NET SDK 10.0.405 (runtime 10.0.16 — the CVE-2026-128145 security release). Eyu's own packages did not
-  resolve a vulnerable version.
+- Built with the .NET SDK 11.0.101 (`global.json` rolls forward to the latest feature band). The packages still target
+  `net10.0`, so .NET 10 and .NET 11 apps both consume them; tests and the AOT smoke run on .NET 11. Eyu's own packages
+  do not resolve a vulnerable version.
 
 ## 0.25.0
 

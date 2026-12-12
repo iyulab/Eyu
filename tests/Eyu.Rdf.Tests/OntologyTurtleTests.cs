@@ -58,6 +58,23 @@ public class OntologyTurtleTests
         ],
         []);
 
+    // The confidence is written as the shortest decimal that reads back as the double, whatever the
+    // runtime: a cast to decimal keeps 15 significant digits on .NET 10 and every binary digit on .NET 11.
+    [Theory]
+    [InlineData(0.6, "0.6")]
+    [InlineData(0.1, "0.1")]
+    [InlineData(1.0, "1")]
+    [InlineData(0.00001, "0.00001")]
+    [InlineData(0.123456789012345678, "0.12345678901234568")]
+    public void A_confidence_is_written_as_the_shortest_decimal_that_reads_back_as_it(double confidence, string expected)
+    {
+        var g = Parse(new OntologyProposal([Entity("e1", "Pump P-101", "Equipment", confidence)], [], []));
+
+        var literal = (ILiteralNode)g.GetTriplesWithPredicate(U(g, EyuVocabulary.Confidence)).Single().Object;
+        Assert.Equal(expected, literal.Value);
+        Assert.Equal(confidence, double.Parse(literal.Value, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     // The rule that mints IRIs changed in 0.4.0 (individuals) and again in 0.5.0 (acquired terms,
     // Unicode form). Individual IRIs survive such a change and term IRIs do not, so a store holding
     // exports of both rules types one individual into the old class and the new one; the header

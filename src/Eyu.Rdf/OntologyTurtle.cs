@@ -372,9 +372,20 @@ public static class OntologyTurtle
             writer.Write(" ] ;\n");
         }
 
-        writer.Write("    eyu:confidence \"" + ((decimal)confidence).ToString(CultureInfo.InvariantCulture) + "\"^^xsd:decimal ;\n");
+        writer.Write("    eyu:confidence \"" + DecimalLexical(confidence) + "\"^^xsd:decimal ;\n");
         writer.Write("    eyu:basis " + Literal(basis == ProposalBasis.Declared ? "declared" : "inferred") + " .\n\n");
     }
+
+    /// <summary>
+    /// The shortest <c>xsd:decimal</c> lexical form that reads back as <paramref name="value"/>. A cast to
+    /// <see cref="decimal"/> is not that: the runtime decides how many digits of the binary value it keeps
+    /// (.NET 10 rounds to 15 significant digits, .NET 11 keeps them all — <c>0.6</c> becomes
+    /// <c>0.5999999999999999777955395075</c>). The round-trip string is runtime-independent; parsing it as a
+    /// decimal only turns an exponent form (<c>1E-05</c>, not an <c>xsd:decimal</c>) into plain digits.
+    /// </summary>
+    internal static string DecimalLexical(double value) =>
+        decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture)
+            .ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Eyu's lexical name comparison — case, separators and Unicode form ignored. The same source file

@@ -10,6 +10,12 @@ every published version has a section here.
 
 ## Unreleased
 
+### Fixed
+
+- The Turtle export writes a confidence as the shortest decimal that reads back as it (`0.6`), whatever runtime runs Eyu.
+  On .NET 11 it wrote every binary digit of the double (`0.5999999999999999777955395075`), because a cast to `decimal`
+  keeps more digits there than on .NET 10.
+
 ### Changed
 
 - Built against HoneAI.Abstractions 0.22.0 (from 0.17.0); no change to what Eyu proposes.

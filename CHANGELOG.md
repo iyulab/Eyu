@@ -13,7 +13,7 @@ every published version has a section here.
 ### Changed
 
 - Built against HoneAI.Abstractions 0.22.0 (from 0.17.0); no change to what Eyu proposes.
-- Built against Formbase.Core 0.39.0 (from 0.37.0); the adapter reads declarations and filed records as before.
+- Built against Formbase.Core 0.39.1 (from 0.37.0); the adapter reads declarations and filed records as before.
 - Built with the .NET SDK 10.0.405 (runtime 10.0.16 — the CVE-2026-128145 security release). Eyu's own packages did not
   resolve a vulnerable version.
 

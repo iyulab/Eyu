@@ -8,7 +8,10 @@ bump may carry a breaking change.
 The release workflow refuses to publish a version this file does not record, so
 every published version has a section here.
 
-## Unreleased
+## 0.25.1
+
+A fix release for apps on .NET 11: the Turtle export writes a confidence as the shortest decimal that reads back
+as it again. The packages still target `net10.0`.
 
 ### Fixed
 
@@ -19,7 +22,8 @@ every published version has a section here.
 ### Changed
 
 - Built against HoneAI.Abstractions 0.22.0 (from 0.17.0); no change to what Eyu proposes.
-- Built against Formbase.Core 0.39.1 (from 0.37.0); the adapter reads declarations and filed records as before.
+- Built against Formbase.Core 0.39.2 (from 0.37.0), which reads a `double` filter value on a decimal column the same way
+  on .NET 11; the adapter reads declarations and filed records as before.
 - Built with the .NET SDK 11.0.101 (`global.json` rolls forward to the latest feature band). The packages still target
   `net10.0`, so .NET 10 and .NET 11 apps both consume them; tests and the AOT smoke run on .NET 11. Eyu's own packages
   do not resolve a vulnerable version.

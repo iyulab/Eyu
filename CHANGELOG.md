@@ -17,6 +17,10 @@ every published version has a section here.
   merge record linkage never made. Line breaks and other control characters are now written the way JSON escapes them (`\n`); a prompt
   whose input holds none is unchanged, character for character.
 
+### Changed
+
+- Built against HoneAI.Abstractions 0.23.0 (from 0.22.0); no change to what Eyu proposes.
+
 ## 0.25.1
 
 A fix release for apps on .NET 11: the Turtle export writes a confidence as the shortest decimal that reads back

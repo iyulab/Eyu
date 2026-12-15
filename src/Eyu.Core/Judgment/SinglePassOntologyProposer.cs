@@ -446,14 +446,14 @@ public sealed partial class SinglePassOntologyProposer(
             text.AppendLine(DeclarationClause);
             foreach (var declared in declaredStructures)
             {
-                text.AppendLine(DescribeType(declared));
+                AppendOneLine(text, $"{DescribeType(declared)}");
             }
 
             foreach (var declared in declaredStructures)
             {
                 foreach (var relation in declared.Relations)
                 {
-                    text.AppendLine(CultureInfo.InvariantCulture, $"Declared relation {DeclaredStructureMerge.DescribeRelation(declared, relation)}");
+                    AppendOneLine(text, $"Declared relation {DeclaredStructureMerge.DescribeRelation(declared, relation)}");
                 }
             }
 
@@ -461,7 +461,7 @@ public sealed partial class SinglePassOntologyProposer(
             {
                 foreach (var superType in declared.SuperTypes)
                 {
-                    text.AppendLine(CultureInfo.InvariantCulture, $"Declared type relation: {declared.Subject} is a kind of {superType.Trim()}");
+                    AppendOneLine(text, $"Declared type relation: {declared.Subject} is a kind of {superType.Trim()}");
                 }
             }
         }
@@ -472,10 +472,10 @@ public sealed partial class SinglePassOntologyProposer(
             text.AppendLine(KnownEntitiesClause);
             foreach (var known in knownEntities)
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"Known entity: key={known.Key}, type={known.EntityType}, name={known.Name}");
+                AppendOneLine(text, $"Known entity: key={known.Key}, type={known.EntityType}, name={known.Name}");
                 foreach (var record in known.DenotingRecords ?? [])
                 {
-                    text.AppendLine(CultureInfo.InvariantCulture, $"  - {record.Id}: {DescribeFields(record)}");
+                    AppendOneLine(text, $"  - {record.Id}: {DescribeFields(record)}");
                 }
             }
         }
@@ -486,10 +486,10 @@ public sealed partial class SinglePassOntologyProposer(
             text.AppendLine(MentionedEntitiesClause);
             foreach (var mentioned in mentionedEntities)
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"Mentioned entity: key={mentioned.Key}, type={mentioned.EntityType}, name={mentioned.Name}");
+                AppendOneLine(text, $"Mentioned entity: key={mentioned.Key}, type={mentioned.EntityType}, name={mentioned.Name}");
                 foreach (var record in mentioned.MentioningRecords ?? [])
                 {
-                    text.AppendLine(CultureInfo.InvariantCulture, $"  - {record.Id}: {DescribeFields(record)}");
+                    AppendOneLine(text, $"  - {record.Id}: {DescribeFields(record)}");
                 }
             }
         }
@@ -500,10 +500,10 @@ public sealed partial class SinglePassOntologyProposer(
             text.AppendLine(KnownTypesClause);
             foreach (var known in knownTypes)
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"Known type: {known.Name.Trim()}");
+                AppendOneLine(text, $"Known type: {known.Name.Trim()}");
                 foreach (var record in known.Specimens ?? [])
                 {
-                    text.AppendLine(CultureInfo.InvariantCulture, $"  - {record.Id}: {DescribeFields(record)}");
+                    AppendOneLine(text, $"  - {record.Id}: {DescribeFields(record)}");
                 }
             }
         }
@@ -524,7 +524,7 @@ public sealed partial class SinglePassOntologyProposer(
         text.AppendLine("Records:");
         foreach (var record in records)
         {
-            text.AppendLine(CultureInfo.InvariantCulture, $"- {record.Id}{DescribeKey(record)}: {DescribeFields(record)}");
+            AppendOneLine(text, $"- {record.Id}{DescribeKey(record)}: {DescribeFields(record)}");
         }
 
         var linkedClusters = linkageAnalysis.Clustering.Clusters.Where(c => c.RecordIds.Count > 1).ToList();
@@ -534,7 +534,7 @@ public sealed partial class SinglePassOntologyProposer(
             text.AppendLine(LinkedGroupsClause);
             foreach (var cluster in linkedClusters)
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"- {string.Join(", ", cluster.RecordIds)}");
+                AppendOneLine(text, $"- {string.Join(", ", cluster.RecordIds)}");
             }
         }
 
@@ -545,7 +545,7 @@ public sealed partial class SinglePassOntologyProposer(
             text.AppendLine(LinkedToKnownClause);
             foreach (var candidate in linkedToKnown)
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"- {candidate.RecordId} -> {candidate.KnownEntityKey}");
+                AppendOneLine(text, $"- {candidate.RecordId} -> {candidate.KnownEntityKey}");
             }
         }
 
@@ -555,7 +555,7 @@ public sealed partial class SinglePassOntologyProposer(
             text.AppendLine(KnownJudgmentClause);
             foreach (var candidate in promptedKnown)
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"- {candidate.RecordId} vs {candidate.KnownEntityKey}: prior log-odds {candidate.LogLikelihoodRatio:F2}");
+                AppendOneLine(text, $"- {candidate.RecordId} vs {candidate.KnownEntityKey}: prior log-odds {candidate.LogLikelihoodRatio:F2}");
             }
         }
 
@@ -565,11 +565,34 @@ public sealed partial class SinglePassOntologyProposer(
             text.AppendLine(PairJudgmentClause);
             foreach (var pair in promptedPairs)
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"- {pair.RecordIdA} vs {pair.RecordIdB}: prior log-odds {pair.LogLikelihoodRatio:F2}");
+                AppendOneLine(text, $"- {pair.RecordIdA} vs {pair.RecordIdB}: prior log-odds {pair.LogLikelihoodRatio:F2}");
             }
         }
 
         return text.ToString();
+    }
+
+    /// <summary>
+    /// Appends a line that carries text the caller did not write — filed values, ids, names — and keeps it one line. The prompt's
+    /// structure is its lines: a section opens on a line of its own, so a value holding a line break could otherwise open one and, say,
+    /// confirm a merge record linkage never made. A line break or other control character is written as JSON escapes it, which is also
+    /// how the answer has to spell it when it cites an id that holds one; text that is already one line is written as it is.
+    /// </summary>
+    private static void AppendOneLine(StringBuilder text, FormattableString line)
+    {
+        foreach (var c in line.ToString(CultureInfo.InvariantCulture))
+        {
+            _ = c switch
+            {
+                '\n' => text.Append("\\n"),
+                '\r' => text.Append("\\r"),
+                '\t' => text.Append(c),
+                _ when char.IsControl(c) || c is '\u2028' or '\u2029' => text.Append(CultureInfo.InvariantCulture, $"\\u{(int)c:x4}"),
+                _ => text.Append(c),
+            };
+        }
+
+        text.AppendLine();
     }
 
     /// <summary>

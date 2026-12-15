@@ -8,6 +8,15 @@ bump may carry a breaking change.
 The release workflow refuses to publish a version this file does not record, so
 every published version has a section here.
 
+## Unreleased
+
+### Fixed
+
+- A line break in a filed value, a record id, a key or a name no longer starts a new line in the prompt. The prompt's sections open on
+  lines of their own, so such a value could open one — «pre-linked record groups», which the model is told are confirmed — and steer a
+  merge record linkage never made. Line breaks and other control characters are now written the way JSON escapes them (`\n`); a prompt
+  whose input holds none is unchanged, character for character.
+
 ## 0.25.1
 
 A fix release for apps on .NET 11: the Turtle export writes a confidence as the shortest decimal that reads back

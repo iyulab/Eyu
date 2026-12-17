@@ -104,6 +104,39 @@ and 30 records cannot say more than that fewer than about one in eight might be.
 with nothing to resample there, is a point. That is the pilot doing its job — bounding the strata and sizing the next round
 (clerical-review.md §2) — not the review's final number.
 
+## When the records cannot settle a candidate
+
+The labels above answer every candidate. A reviewer shown only names and a town cannot: two records that
+agree in every shown field may be one person or two namesakes. The same protocol was run with only given
+name, surname, suburb and state compared and shown, with Febrl's surnames or the Korean shares of the
+previous section, and with the labels as the reviewer except that a candidate equal to the sampled record
+in every shown field is answered *cannot tell* — a limit read from the records, not an error rate assumed
+for the reviewer. Exact comparison, no blocking, 100 pilots of 30 per stratum. The *scored interval* is the
+normal 95% interval of the records that were not excluded; the *band* runs from the low end of the
+worst-case strata's interval to the high end of the best-case strata's (clerical-review.md §4).
+
+| set | surnames | records with an indistinguishable other record | records linked (truly linked) | census precision · recall | excluded per pilot: mean · max (of reviewed) | precision: scored interval covers · band covers · band width | recall: scored interval covers · band covers · band width |
+|---|---|---|---|---|---|---|---|
+| `dataset1` | Febrl | 310 of 1,000 | 768 (1,000) | 0.9435 · 0.8780 | 22.6 · 28 (of 90) | 75 · 99 · 0.241 | 100 · 100 · 0.109 |
+| `dataset1` | Korean shares | 458 of 1,000 | **0** (1,000) | 1.0000 · 0.5000 | 18.2 · 24 (of 52) | 100 · 100 · 0.220 | 100 · 100 · 0.430 |
+| `dataset3` subset | Febrl | 334 of 1,037 | 758 (878) | 0.9351 · 0.8305 | 17.4 · 24 (of 80) | 97 · 100 · 0.284 | 95 · 94 · 0.128 |
+| `dataset3` subset | Korean shares | 473 of 1,037 | 707 (878) | 0.9729 · 0.7801 | 35.7 · 43 (of 90) | 99 · 100 · 0.358 | 96 · 98 · 0.160 |
+
+- **With names and a town only, a third to a half of the records have another record they cannot be told
+  apart from** — duplicates whose changes fell outside the shown fields, and, with concentrated surnames,
+  namesakes. A reviewer who will not decide those leaves a fifth to two fifths of a pilot unscored.
+- **The scored records alone can mislead, and the band does not.** Exclusion is not at random: on
+  `dataset1` the interval over the scored records missed the census precision 25 times in 100, while the
+  band contained it 99 times. The band is wide — 0.11 to 0.43 — and that width is the answer: these fields
+  cannot support a narrower claim, and the next step is a field that separates the records, not more review.
+- **With Korean surname shares on `dataset1`, the batch linkage linked nothing.** The fitted mixture took
+  the pairs sharing a surname for its match class, every pair landed in the gray zone, and the unlabeled
+  estimate reported no caveat. The review protocol still bounded the scores correctly; the silence of the
+  estimate is a defect of its own, and the reason a pipeline run on such data should be read with its
+  classification counts, not only its caveats.
+
+Reproduce: `--filter-method "*Review_a_population_with_indistinguishable_candidates*"` (about a minute).
+
 ## The unlabeled estimate, checked against the labels
 
 The pre-filter's own error-rate estimate (`LinkageErrorRateEstimate`, no labels) next to the pair

@@ -300,6 +300,101 @@ public class FebrlLinkageMeasurement(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// The review protocol on a population of concentrated surnames, where some candidates cannot be told apart from
+    /// the record itself. Only the names and where the person lives are compared and shown (given name, surname,
+    /// suburb, state), with Febrl's surnames or the published shares of Korean surnames (<see cref="KoreanSurname"/>).
+    /// The reviewer is the benchmark labels, with one limit taken from the records rather than assumed: a candidate
+    /// that shows the same value as the sampled record in every one of those fields cannot be settled from what the
+    /// reviewer is shown, so it is answered <see cref="ReviewOutcome.CannotTell"/> whatever the labels say. No error
+    /// rate is invented for the reviewer. Per configuration, over 100 pilots: how many sampled records are excluded,
+    /// how often the interval of the scored records contains the census, and how often the band the exclusions leave
+    /// (the normal interval of the worst-case strata to that of the best-case strata) does.
+    /// </summary>
+    [Fact]
+    public async Task Review_a_population_with_indistinguishable_candidates_on_febrl_benchmarks()
+    {
+        string[] shown = ["given_name", "surname", "suburb", "state"];
+        var report = new StringBuilder();
+        report.AppendLine("# Clerical review where candidates can be indistinguishable — Febrl, names and town only");
+        report.AppendLine();
+        report.AppendLine(CultureInfo.InvariantCulture, $"Reviewer: the labels, except that a candidate equal to the sampled record in every shown field is answered *cannot tell*. Exact comparison, no blocking, {CoverageDraws} pilots of {PilotPerStratum} per stratum. *scored interval* = the normal 95% interval of the records that were not excluded; *band* = from the low end of the worst-case strata's normal interval to the high end of the best-case strata's.");
+        report.AppendLine();
+        report.AppendLine("| set | surnames | records with an indistinguishable other record | records linked (true) · unlabeled-estimate caveats | census precision · recall | excluded per pilot: mean · max (of reviewed) | precision: scored interval covers · band covers · mean band width | recall: scored interval covers · band covers · mean band width |");
+        report.AppendLine("|---|---|---|---|---|---|---|---|");
+
+        foreach (var dataset in Datasets)
+        {
+            var (all, truth) = Parse(await LoadDatasetAsync(dataset), dataset.EntityModulus);
+            var trulyLinked = truth.Where(c => c.RecordIds.Count >= 2).Sum(c => c.RecordIds.Count);
+            var clusterOf = ClusterIndex(truth);
+            foreach (var korean in new[] { false, true })
+            {
+                var records = all.Select(r => new RawRecord(r.Id, r.Fields
+                        .Where(f => shown.Contains(f.Key))
+                        .ToDictionary(f => f.Key, f => f.Key == "surname" && korean ? KoreanSurname(Entity(r.Id)) : f.Value, StringComparer.Ordinal)))
+                    .ToList();
+                var byId = records.ToDictionary(r => r.Id, StringComparer.Ordinal);
+                var looks = records.GroupBy(r => string.Join('\u001f', shown.Select(f => r.Fields.GetValueOrDefault(f)?.Trim().ToUpperInvariant() ?? string.Empty)), StringComparer.Ordinal)
+                    .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+                string Look(RawRecord r) => string.Join('\u001f', shown.Select(f => r.Fields.GetValueOrDefault(f)?.Trim().ToUpperInvariant() ?? string.Empty));
+                var indistinguishable = records.Count(r => looks[Look(r)] > 1);
+
+                var analysis = LinkagePipeline.Analyze(records, LinkageOptions.Default);
+                var census = ClusteringMetrics.BCubed(analysis.Clustering.Clusters, truth);
+                var ids = records.Select(r => r.Id).ToList();
+
+                var excluded = new List<int>();
+                int reviewed = 0, precisionScored = 0, precisionBand = 0, recallScored = 0, recallBand = 0, noEstimate = 0;
+                double precisionWidth = 0, recallWidth = 0;
+                for (var seed = 1; seed <= CoverageDraws; seed++)
+                {
+                    var sample = ClericalReviewSampler.DrawPilot(analysis, PilotPerStratum, seed);
+                    var verdicts = sample.Strata
+                        .SelectMany(s => s.SelectedRecordIds)
+                        .SelectMany(record => ids.Where(candidate => candidate != record)
+                            .Select(candidate => new ReviewVerdict(
+                                record,
+                                candidate,
+                                Look(byId[record]) == Look(byId[candidate]) ? ReviewOutcome.CannotTell
+                                    : clusterOf[record] == clusterOf[candidate] ? ReviewOutcome.Same : ReviewOutcome.Different,
+                                Reviewer)))
+                        .ToList();
+                    var scoring = ClericalReviewScoring.Score(analysis, sample, verdicts, Reviewer);
+                    excluded.Add(scoring.Exclusions.Sum(e => e.Excluded));
+                    reviewed = scoring.Exclusions.Sum(e => e.Reviewed);
+                    if (scoring.Precision.Any(s => s.ReviewedScores.Count == 0))
+                    {
+                        noEstimate++;
+                    }
+                    else
+                    {
+                        precisionScored += Covers(ClericalReviewEstimator.Estimate(scoring.Precision, seed).Normal, census.Precision);
+                        recallScored += Covers(ClericalReviewEstimator.Estimate(scoring.Recall, seed).Normal, census.Recall);
+                    }
+
+                    var (pLow, pHigh) = (ClericalReviewEstimator.Estimate(scoring.PrecisionBounds.Lower, seed).Normal.Low, ClericalReviewEstimator.Estimate(scoring.PrecisionBounds.Upper, seed).Normal.High);
+                    var (rLow, rHigh) = (ClericalReviewEstimator.Estimate(scoring.RecallBounds.Lower, seed).Normal.Low, ClericalReviewEstimator.Estimate(scoring.RecallBounds.Upper, seed).Normal.High);
+                    precisionBand += Covers(new ScoreInterval(pLow, pHigh), census.Precision);
+                    recallBand += Covers(new ScoreInterval(rLow, rHigh), census.Recall);
+                    precisionWidth += pHigh - pLow;
+                    recallWidth += rHigh - rLow;
+                }
+
+                var scoredNote = noEstimate == 0 ? string.Empty : $" ({noEstimate} pilots left a stratum with nothing scored)";
+                report.AppendLine(CultureInfo.InvariantCulture,
+                    $"| {dataset.File} | {(korean ? "Korean shares" : "Febrl")} | {indistinguishable} of {records.Count} | {analysis.Clustering.Clusters.Where(c => c.RecordIds.Count >= 2).Sum(c => c.RecordIds.Count)} ({trulyLinked}) · {analysis.ErrorRates?.Caveats.ToString() ?? "none"} | {census.Precision:0.0000} · {census.Recall:0.0000} | {excluded.Average():0.0} · {excluded.Max()} (of {reviewed}) | {precisionScored}/{CoverageDraws - noEstimate}{scoredNote} · {precisionBand}/{CoverageDraws} · {precisionWidth / CoverageDraws:0.000} | {recallScored}/{CoverageDraws - noEstimate} · {recallBand}/{CoverageDraws} · {recallWidth / CoverageDraws:0.000} |");
+            }
+        }
+
+        output.WriteLine(report.ToString());
+        var reportPath = Environment.GetEnvironmentVariable("EYU_BENCHMARK_REPORT");
+        if (!string.IsNullOrWhiteSpace(reportPath))
+        {
+            await File.WriteAllTextAsync(reportPath, report.ToString(), TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>
     /// The round after a pilot, with and without a floor under the allocation. <see cref="ClericalReviewSampler.AllocateNeyman"/>
     /// gives every stratum at least one record; <c>Gil.Review</c> 0.2.0 can give it more
     /// (<c>minimumPerStratum</c>). The pilot is simulated as the protocol draws it and the benchmark labels answer for the

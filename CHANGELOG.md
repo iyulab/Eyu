@@ -8,6 +8,12 @@ bump may carry a breaking change.
 The release workflow refuses to publish a version this file does not record, so
 every published version has a section here.
 
+## Unreleased
+
+### Changed
+
+- Built against HoneAI.Abstractions 0.25.0 (from 0.23.0); no change to what Eyu proposes.
+
 ## 0.25.2
 
 A fix release for apps that propose from records they did not write: text inside a record can no longer open a section of

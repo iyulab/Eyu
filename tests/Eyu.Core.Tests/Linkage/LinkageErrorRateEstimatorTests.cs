@@ -143,6 +143,34 @@ public class LinkageErrorRateEstimatorTests
         Assert.Equal(!expected, estimate.IsReliable);
     }
 
+    /// <summary>
+    /// Four fields were compared, and the fit left two of them with the same m as u: only two fields tell the components apart,
+    /// which is the unidentifiable case however many were compared. Measured on a population of concentrated surnames, such a
+    /// fit put every pair in the gray zone and was reported with no caveat.
+    /// </summary>
+    [Fact]
+    public void A_field_fitted_with_the_same_m_as_u_does_not_count_towards_identification()
+    {
+        IReadOnlyDictionary<string, IReadOnlyList<double>> Levels(double name, double town, double surname, double state) =>
+            new Dictionary<string, IReadOnlyList<double>>
+            {
+                ["given_name"] = [1 - name, name],
+                ["suburb"] = [1 - town, town],
+                ["surname"] = [1 - surname, surname],
+                ["state"] = [1 - state, state],
+            };
+        var pairs = Enumerable.Range(0, 10).Select(i => Pair(i, LinkageClassification.GrayZone, 1.0)).ToList();
+
+        var silent = LinkageErrorRateEstimator.Estimate(pairs, new FieldLinkageParameters(
+            Levels(0.010, 0.010, 0.745, 0.714), Levels(0.010, 0.010, 0.668, 0.204), 0.0618, EstimationStatus.Converged));
+        var told = LinkageErrorRateEstimator.Estimate(pairs, new FieldLinkageParameters(
+            Levels(0.990, 0.990, 0.990, 0.990), Levels(0.010, 0.010, 0.672, 0.235), 0.0004, EstimationStatus.Converged));
+
+        Assert.True(silent.Caveats.HasFlag(LinkageErrorRateCaveat.TooFewFields));
+        Assert.False(silent.IsReliable);
+        Assert.False(told.Caveats.HasFlag(LinkageErrorRateCaveat.TooFewFields));
+    }
+
     // Records of one short text field, repeated answers among them: EM "converges", no pair is decided,
     // and before this caveat the estimate called that reliable with both rates at 0.
     [Fact]

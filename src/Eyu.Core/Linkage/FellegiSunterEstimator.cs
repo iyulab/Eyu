@@ -7,6 +7,7 @@ namespace Eyu.Core.Linkage;
 /// log-likelihood ratio. Below <see cref="MinimumPairsForEmEstimation"/> pairs, EM is not run at
 /// all: too few pairs make it unstable, so a documented heuristic default is returned instead
 /// (design's "에러 처리" — the realistic small-batch case, e.g. a 3-record call).
+/// EM is run from two starts and the fit under which the pairs are more likely is kept, so the estimate costs two runs.
 /// </summary>
 public static class FellegiSunterEstimator
 {
@@ -129,9 +130,78 @@ public static class FellegiSunterEstimator
                 EstimationStatus.HeuristicDefault);
         }
 
-        var m = fieldNames.ToDictionary(f => f, InitialM, StringComparer.Ordinal);
-        var u = fieldNames.ToDictionary(f => f, InitialU, StringComparer.Ordinal);
-        var matchPrior = HeuristicDefaultMatchPrior;
+        // EM climbs to the nearest maximum of the likelihood, and a mixture has several. Where one value is shared by a large part of the
+        // population (a surname most people carry), the classic start below settles on «pairs that share the common value» as its match
+        // component, a fit that explains the pairs worse than the one with the duplicates in it. So EM is run from a second start as
+        // well — the usual remedy for latent-class models — and the fit that explains the pairs better is kept.
+        var classic = Fit(
+            comparisonVectors, fieldNames, levels, IsFixed, maxIterations, convergenceTolerance,
+            fieldNames.ToDictionary(f => f, InitialM, StringComparer.Ordinal),
+            fieldNames.ToDictionary(f => f, InitialU, StringComparer.Ordinal),
+            HeuristicDefaultMatchPrior);
+        var observed = Fit(
+            comparisonVectors, fieldNames, levels, IsFixed, maxIterations, convergenceTolerance,
+            fieldNames.ToDictionary(f => f, InitialM, StringComparer.Ordinal),
+            ObservedAgreement(comparisonVectors, fieldNames, levels, IsFixed, InitialU),
+            RareMatchPrior(comparisonVectors.Count));
+
+        // Two runs that reach the same maximum differ by what the tolerance left undone; only a fit that is better by more than that
+        // replaces the classic one, so a batch the classic start already fits well is fitted exactly as before.
+        var best = observed.LogLikelihood - classic.LogLikelihood > convergenceTolerance * comparisonVectors.Count ? observed : classic;
+
+        var fitted = new FieldLinkageParameters(
+            best.M.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<double>)kv.Value, StringComparer.Ordinal),
+            best.U.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<double>)kv.Value, StringComparer.Ordinal),
+            best.MatchPrior,
+            best.Converged ? EstimationStatus.Converged : EstimationStatus.NotConverged);
+        return fixedNonMatchAgreement is null ? WithMatchComponentFirst(fitted) : fitted;
+    }
+
+    /// <summary>
+    /// The match prior the second start begins from: about one match per record. Among all pairs of <c>n</c> records there are
+    /// about <c>n²/2</c> pairs and, when a record has a duplicate or two, about <c>n</c> matches — a share of <c>√(2 / pairs)</c>.
+    /// It is only where EM starts; the fit moves it.
+    /// </summary>
+    private static double RareMatchPrior(int pairs) => Math.Min(HeuristicDefaultMatchPrior, Math.Sqrt(2.0 / pairs));
+
+    /// <summary>
+    /// The second start's <c>u</c>: each field's levels as often as the pairs themselves show them. Matches are few among
+    /// candidate pairs, so what all pairs do is close to what non-matches do. A field whose <c>u</c> is fixed keeps it.
+    /// </summary>
+    private static Dictionary<string, double[]> ObservedAgreement(
+        IReadOnlyList<IReadOnlyDictionary<string, FieldAgreementLevel>> comparisonVectors,
+        List<string> fieldNames,
+        Dictionary<string, int> levels,
+        Func<string, bool> isFixed,
+        Func<string, double[]> initialU)
+    {
+        var counts = fieldNames.ToDictionary(f => f, f => new double[levels[f]], StringComparer.Ordinal);
+        foreach (var vector in comparisonVectors)
+        {
+            foreach (var (field, level) in vector)
+            {
+                counts[field][level.Rank]++;
+            }
+        }
+
+        return fieldNames.ToDictionary(
+            f => f,
+            f => isFixed(f) || counts[f].Sum() <= 0.0 ? initialU(f) : Bounded(counts[f], counts[f].Sum()),
+            StringComparer.Ordinal);
+    }
+
+    /// <summary>One run of EM from the given start, and how well its fit explains the pairs (their log-likelihood under it).</summary>
+    private static (Dictionary<string, double[]> M, Dictionary<string, double[]> U, double MatchPrior, bool Converged, double LogLikelihood) Fit(
+        IReadOnlyList<IReadOnlyDictionary<string, FieldAgreementLevel>> comparisonVectors,
+        List<string> fieldNames,
+        Dictionary<string, int> levels,
+        Func<string, bool> isFixed,
+        int maxIterations,
+        double convergenceTolerance,
+        Dictionary<string, double[]> m,
+        Dictionary<string, double[]> u,
+        double matchPrior)
+    {
         var converged = false;
 
         for (var iteration = 0; iteration < maxIterations; iteration++)
@@ -167,7 +237,7 @@ public static class FellegiSunterEstimator
                 }
 
                 newM[field] = matchWeightSum <= 0.0 ? m[field] : Bounded(matchByLevel, matchWeightSum);
-                newU[field] = nonMatchWeightSum <= 0.0 || IsFixed(field) ? u[field] : Bounded(nonMatchByLevel, nonMatchWeightSum);
+                newU[field] = nonMatchWeightSum <= 0.0 || isFixed(field) ? u[field] : Bounded(nonMatchByLevel, nonMatchWeightSum);
 
                 for (var k = 0; k < levels[field]; k++)
                 {
@@ -188,12 +258,33 @@ public static class FellegiSunterEstimator
             }
         }
 
-        var fitted = new FieldLinkageParameters(
-            m.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<double>)kv.Value, StringComparer.Ordinal),
-            u.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<double>)kv.Value, StringComparer.Ordinal),
-            matchPrior,
-            converged ? EstimationStatus.Converged : EstimationStatus.NotConverged);
-        return fixedNonMatchAgreement is null ? WithMatchComponentFirst(fitted) : fitted;
+        var logLikelihood = 0.0;
+        foreach (var vector in comparisonVectors)
+        {
+            logLikelihood += LogLikelihood(matchPrior, vector, m, u);
+        }
+
+        return (m, u, matchPrior, converged, logLikelihood);
+    }
+
+    /// <summary>The log of a pair's probability under the mixture: the log of the sum of its two components, taken without leaving logs.</summary>
+    private static double LogLikelihood(
+        double matchPrior,
+        IReadOnlyDictionary<string, FieldAgreementLevel> vector,
+        Dictionary<string, double[]> m,
+        Dictionary<string, double[]> u)
+    {
+        var logMatch = Math.Log(matchPrior);
+        var logNonMatch = Math.Log(1.0 - matchPrior);
+
+        foreach (var (field, level) in vector)
+        {
+            logMatch += Math.Log(m[field][level.Rank]);
+            logNonMatch += Math.Log(u[field][level.Rank]);
+        }
+
+        var larger = Math.Max(logMatch, logNonMatch);
+        return double.IsNegativeInfinity(larger) ? larger : larger + Math.Log(Math.Exp(logMatch - larger) + Math.Exp(logNonMatch - larger));
     }
 
     /// <summary>

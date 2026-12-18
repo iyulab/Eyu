@@ -40,11 +40,14 @@ public enum LinkageErrorRateCaveat
     PoorSeparation = 1 << 4,
 
     /// <summary>
-    /// Fewer than <see cref="FellegiSunterEstimator.MinimumFieldsForIdentification"/> fields were
-    /// compared, so the mixture was not identifiable: the fitted prior, <c>m</c> and <c>u</c> are one
+    /// Fewer than <see cref="FellegiSunterEstimator.MinimumFieldsForIdentification"/> fields tell the
+    /// two components apart, so the mixture was not identifiable: the fitted prior, <c>m</c> and <c>u</c> are one
     /// fit among many that explain the pairs equally well, and the posteriors and rates built on them
     /// are arbitrary rather than estimated. Records of one short text field are the usual case —
-    /// measured, such a batch "converged" with every pair left to the model and both rates 0.
+    /// measured, such a batch "converged" with every pair left to the model and both rates 0. A field
+    /// that was compared but fitted with the same <c>m</c> as <c>u</c> is not counted: it says nothing about
+    /// which component a pair belongs to, and a fit that leaves most fields so has usually taken something
+    /// other than «the same entity» for its match component.
     /// </summary>
     TooFewFields = 1 << 5,
 }
@@ -124,6 +127,18 @@ public static class LinkageErrorRateEstimator
     private static double Posterior(double logLikelihoodRatio, double priorLogOdds) =>
         1.0 / (1.0 + Math.Exp(-(logLikelihoodRatio + priorLogOdds)));
 
+    /// <summary>
+    /// The largest difference between a level's <c>m</c> and <c>u</c> at which a field still says nothing about which
+    /// component a pair belongs to — ten times what EM leaves undone by default.
+    /// </summary>
+    public const double IndistinctFieldTolerance = 10 * FellegiSunterEstimator.DefaultConvergenceTolerance;
+
+    /// <summary>How many fields are fitted with an <c>m</c> that differs from their <c>u</c> on some level.</summary>
+    private static int TellingFields(FieldLinkageParameters parameters) =>
+        parameters.MLevelProbabilities.Count(field =>
+            !parameters.ULevelProbabilities.TryGetValue(field.Key, out var u) || u.Count != field.Value.Count
+            || field.Value.Zip(u, (m, nonMatch) => Math.Abs(m - nonMatch)).Max() > IndistinctFieldTolerance);
+
     public static LinkageErrorRateEstimate Estimate(IReadOnlyList<PairLinkage> pairs, FieldLinkageParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(pairs);
@@ -185,7 +200,7 @@ public static class LinkageErrorRateEstimator
             caveats |= LinkageErrorRateCaveat.PoorSeparation;
         }
 
-        if (parameters.MLevelProbabilities.Count < FellegiSunterEstimator.MinimumFieldsForIdentification)
+        if (TellingFields(parameters) < FellegiSunterEstimator.MinimumFieldsForIdentification)
         {
             caveats |= LinkageErrorRateCaveat.TooFewFields;
         }

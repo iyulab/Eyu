@@ -53,6 +53,39 @@ public class FellegiSunterEstimatorTests
         Assert.InRange(parameters.MatchPrior, 0.3, 0.7);
     }
 
+    /// <summary>
+    /// A population where two pairs in three share a surname and one pair in a thousand is a duplicate. From the classic start alone EM took «pairs that share the surname
+    /// and the state» for its match component: the names that tell people apart were fitted as saying nothing (m = u), the match
+    /// prior was the share of such pairs, and no pair could reach the match threshold. That fit explains the pairs worse than the one
+    /// with the duplicates in it, which a start from the agreement the pairs themselves show reaches.
+    /// </summary>
+    [Fact]
+    public void A_value_most_of_the_population_shares_is_not_taken_for_the_match_component()
+    {
+        (string Field, double Match, double NonMatch)[] fields =
+            [("given_name", 0.88, 0.004), ("surname", 0.99, 0.67), ("suburb", 0.81, 0.001), ("state", 0.975, 0.23)];
+        var vectors = new List<IReadOnlyDictionary<string, FieldAgreementLevel>>();
+        for (var pattern = 0; pattern < 1 << fields.Length; pattern++)
+        {
+            bool Agrees(int f) => (pattern & (1 << f)) != 0;
+            double Share(Func<(string Field, double Match, double NonMatch), double> rate) =>
+                fields.Select((field, f) => Agrees(f) ? rate(field) : 1 - rate(field)).Aggregate(1.0, (a, b) => a * b);
+            var vector = Vector([.. fields.Select((field, f) => (field.Field, Agrees(f) ? FieldAgreementLevel.Agree : FieldAgreementLevel.Disagree))]);
+            var count = (int)Math.Round(300 * Share(f => f.Match)) + (int)Math.Round(300_000 * Share(f => f.NonMatch));
+            vectors.AddRange(Enumerable.Repeat(vector, count));
+        }
+
+        var fitted = FellegiSunterEstimator.Estimate(vectors);
+
+        Assert.InRange(fitted.MatchPrior, 0.0005, 0.002);
+        Assert.All(fields, field => Assert.True(
+            fitted.MLevelProbabilities[field.Field][^1] > 0.7,
+            $"m of {field.Field} is {fitted.MLevelProbabilities[field.Field][^1]:F3}"));
+        Assert.InRange(fitted.ULevelProbabilities["surname"][^1], 0.6, 0.72);
+        Assert.True(FellegiSunterEstimator.ComputeLogLikelihoodRatio(
+            Vector([.. fields.Select(f => (f.Field, FieldAgreementLevel.Agree))]), fitted) > LinkageOptions.Default.MatchThreshold);
+    }
+
     private static IReadOnlyDictionary<string, FieldAgreementLevel> Vector(params (string Field, FieldAgreementLevel Level)[] entries) =>
         entries.ToDictionary(e => e.Field, e => e.Level);
 

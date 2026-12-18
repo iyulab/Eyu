@@ -10,6 +10,18 @@ every published version has a section here.
 
 ## Unreleased
 
+### Fixed
+
+- Estimating from the pairs alone no longer takes a value most of the population shares for the match class. Where four people in
+  five carry one surname, EM from its single start settled on «pairs that share the surname» as the matches: the fields that tell
+  people apart were fitted as saying nothing (`m` = `u`), every pair was left in the gray zone and no record was linked.
+  `FellegiSunterEstimator.Estimate` now runs EM from a second start as well — non-match agreement as the pairs themselves show it,
+  about one match per record — and keeps the fit under which the pairs are more likely. A batch the first start already fitted is
+  fitted exactly as before; the estimate costs two EM runs instead of one.
+- The unlabeled error-rate estimate reports `TooFewFields` when fewer than three fields are fitted with an `m` that differs from
+  their `u`, not only when fewer than three were compared. The fit above had four fields compared and two that told the components
+  apart, and was reported with no caveat.
+
 ### Changed
 
 - Built against HoneAI.Abstractions 0.25.0 (from 0.23.0); no change to what Eyu proposes.

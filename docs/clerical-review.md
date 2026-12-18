@@ -257,8 +257,8 @@ can be trusted on this kind of data, which is what every future run without a re
 - **The estimate is unreliable for a reason a sample will not fix.** If the caveats report too
   few pairs or a failed EM fit, the clustering itself is not in a state worth measuring — fix the
   input, then sample.
-- **Fewer than three fields are compared.** The mixture is then not identifiable (caveat
-  `TooFewFields`): records of one short text field give every pair a single agree/disagree bit, EM
+- **Fewer than three fields are compared, or tell the two classes apart.** The mixture is then not
+  identifiable (caveat `TooFewFields`, which also counts out a field fitted with the same `m` as `u`): records of one short text field give every pair a single agree/disagree bit, EM
   settles on one of the many fits that explain it, and the posteriors are arbitrary — measured,
   such a batch reported convergence with every pair left to the model and both unlabeled rates at 0.
   The posterior band that defines S3, and the comparison line of §5, then stand on nothing. A review

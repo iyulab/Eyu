@@ -162,7 +162,7 @@ every pair a match) — a comparator ceiling, not a threshold one.
 Scoring one new record against a known population (fit once on the population, score each record) has
 been measured on the same Febrl records ([linkage-benchmark.md](linkage-benchmark.md#one-new-record-against-a-known-population)):
 easy with an identifying field; with names and a town only, gray candidates grow with the population, and with
-surnames as concentrated as in Korea 30% of strangers classify as `Match` at 1,500 known people — two in three
+surnames as concentrated as in Korea 13% of strangers classify as `Match` at 1,500 known people — three in five
 of them sharing the full name. Value frequencies (`FieldLinkageParameters.ValueFrequencies`) reduce that only
 slightly. On the same synthetic records, with a reviewer who cannot settle a candidate identical to the record in every shown field, the review protocol's band contains the census where the scored records alone do not ([linkage-benchmark.md](linkage-benchmark.md#when-the-records-cannot-settle-a-candidate)). Not measured: a real register's name distribution, and what a human reviewer makes of the gray candidates.
 

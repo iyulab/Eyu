@@ -108,8 +108,8 @@ with nothing to resample there, is a point. That is the pilot doing its job — 
 
 The labels above answer every candidate. A reviewer shown only names and a town cannot: two records that
 agree in every shown field may be one person or two namesakes. The same protocol was run with only given
-name, surname, suburb and state compared and shown, with Febrl's surnames or the Korean shares of the
-previous section, and with the labels as the reviewer except that a candidate equal to the sampled record
+name, surname, suburb and state compared and shown, with Febrl's surnames or the Korean shares described
+under «One new record against a known population» below, and with the labels as the reviewer except that a candidate equal to the sampled record
 in every shown field is answered *cannot tell* — a limit read from the records, not an error rate assumed
 for the reviewer. Exact comparison, no blocking, 100 pilots of 30 per stratum. The *scored interval* is the
 normal 95% interval of the records that were not excluded; the *band* runs from the low end of the
@@ -118,22 +118,32 @@ worst-case strata's interval to the high end of the best-case strata's (clerical
 | set | surnames | records with an indistinguishable other record | records linked (truly linked) | census precision · recall | excluded per pilot: mean · max (of reviewed) | precision: scored interval covers · band covers · band width | recall: scored interval covers · band covers · band width |
 |---|---|---|---|---|---|---|---|
 | `dataset1` | Febrl | 310 of 1,000 | 768 (1,000) | 0.9435 · 0.8780 | 22.6 · 28 (of 90) | 75 · 99 · 0.241 | 100 · 100 · 0.109 |
-| `dataset1` | Korean shares | 458 of 1,000 | **0** (1,000) | 1.0000 · 0.5000 | 18.2 · 24 (of 52) | 100 · 100 · 0.220 | 100 · 100 · 0.430 |
+| `dataset1` | Korean shares | 458 of 1,000 | 897 (1,000) | 0.9529 · 0.9480 | 31.0 · 35 (of 90) | 58 of 78 · 99 · 0.316 | 78 of 78 · 100 · 0.140 |
 | `dataset3` subset | Febrl | 334 of 1,037 | 758 (878) | 0.9351 · 0.8305 | 17.4 · 24 (of 80) | 97 · 100 · 0.284 | 95 · 94 · 0.128 |
-| `dataset3` subset | Korean shares | 473 of 1,037 | 707 (878) | 0.9729 · 0.7801 | 35.7 · 43 (of 90) | 99 · 100 · 0.358 | 96 · 98 · 0.160 |
+| `dataset3` subset | Korean shares | 473 of 1,037 | 825 (878) | 0.9657 · 0.9195 | 40.7 · 49 (of 90) | 99 of 99 · 100 · 0.323 | 97 of 99 · 98 · 0.079 |
 
 - **With names and a town only, a third to a half of the records have another record they cannot be told
   apart from** — duplicates whose changes fell outside the shown fields, and, with concentrated surnames,
-  namesakes. A reviewer who will not decide those leaves a fifth to two fifths of a pilot unscored.
+  namesakes. A reviewer who will not decide those leaves a fifth to nearly half of a pilot unscored.
 - **The scored records alone can mislead, and the band does not.** Exclusion is not at random: on
   `dataset1` the interval over the scored records missed the census precision 25 times in 100, while the
-  band contained it 99 times. The band is wide — 0.11 to 0.43 — and that width is the answer: these fields
+  band contained it 99 times. The band is wide — 0.08 to 0.32 — and that width is the answer: these fields
   cannot support a narrower claim, and the next step is a field that separates the records, not more review.
-- **With Korean surname shares on `dataset1`, the batch linkage linked nothing.** The fitted mixture took
-  the pairs sharing a surname for its match class, every pair landed in the gray zone, and the unlabeled
-  estimate reported no caveat. The review protocol still bounded the scores correctly; the silence of the
-  estimate is a defect of its own, and the reason a pipeline run on such data should be read with its
-  classification counts, not only its caveats.
+- **With concentrated surnames a pilot can leave a whole stratum unscored.** On `dataset1` with Korean
+  shares a third of the reviewed records were excluded, and in 22 pilots of 100 (1 on `dataset3`) every
+  reviewed record of some stratum was. Those pilots have no scored interval — the «n of m» cells count the
+  pilots that had one — and the band, which needs none, still contained the census 99 and 100 times.
+
+An earlier version of this table reported that with Korean shares on `dataset1` the batch linkage linked
+nothing and the unlabeled estimate raised no caveat. Two defects made that row. The surname draw of this
+measurement put four people in five on one surname instead of the published shares (it is now drawn from
+a digest of the person's id). And on a population that concentrated, the estimator took «pairs sharing the
+surname» for its match class; it now starts EM a second time from the agreement the pairs themselves show
+and keeps the likelier fit, and reports `TooFewFields` when fewer than three fields tell the two classes
+apart (CHANGELOG). The Korean rows here and in the section below are measured again with both fixed; the
+Febrl rows did not change. At the published shares the estimator before that change fits these rows the
+same — the corrected draw is what changed them, and the second start matters where one value is as common
+as it was in the earlier draw.
 
 Reproduce: `--filter-method "*Review_a_population_with_indistinguishable_candidates*"` (about a minute).
 
@@ -219,26 +229,26 @@ blocking.
 | all | Febrl | no | 1500 | 297 / 2 / 1 of 300 | 0.0 · 0 · 0 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 1 |
 | all | Febrl | yes | 500 | 299 / 1 / 0 of 300 | 0.0 · 0 · 0 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 0 |
 | all | Febrl | yes | 1500 | 297 / 2 / 1 of 300 | 0.0 · 0 · 0 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 1 |
-| all | Korean shares | no | 500 | 298 / 2 / 0 of 300 | 0.0 · 0 · 1 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 4 |
-| all | Korean shares | no | 1500 | 296 / 3 / 1 of 300 | 0.0 · 0 · 3 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 1 |
-| all | Korean shares | yes | 500 | 299 / 1 / 0 of 300 | 0.0 · 0 · 1 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 4 |
-| all | Korean shares | yes | 1500 | 297 / 2 / 1 of 300 | 0.0 · 0 · 3 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 1 |
+| all | Korean shares | no | 500 | 300 / 0 / 0 of 300 | 0.0 · 0 · 1 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 1 |
+| all | Korean shares | no | 1500 | 298 / 1 / 1 of 300 | 0.0 · 0 · 1 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 2 |
+| all | Korean shares | yes | 500 | 300 / 0 / 0 of 300 | 0.0 · 0 · 1 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 1 |
+| all | Korean shares | yes | 1500 | 298 / 1 / 1 of 300 | 0.0 · 0 · 1 | 0 | 0 of 300 (0 same full name) | 0.0 · 0 · 1 |
 | names and town | Febrl | no | 500 | 224 / 69 / 7 of 300 | 15.7 · 138 · 163 | 1 | 2 of 300 (1 same full name) | 14.2 · 67 · 168 |
 | names and town | Febrl | no | 1500 | 227 / 65 / 8 of 300 | 40.8 · 147 · 491 | 11 | 7 of 300 (3 same full name) | 38.3 · 61 · 501 |
 | names and town | Febrl | yes | 500 | 224 / 69 / 7 of 300 | 15.7 · 138 · 163 | 1 | 1 of 300 (0 same full name) | 14.2 · 67 · 168 |
 | names and town | Febrl | yes | 1500 | 226 / 66 / 8 of 300 | 40.8 · 147 · 491 | 7 | 5 of 300 (2 same full name) | 38.3 · 61 · 501 |
-| names and town | Korean shares | no | 500 | 259 / 40 / 1 of 300 | 39.8 · 198 · 229 | 30 | 34 of 300 (25 same full name) | 53.3 · 158 · 311 |
-| names and town | Korean shares | no | 1500 | 275 / 25 / 0 of 300 | 104.7 · 269 · 910 | 79 | 90 of 300 (61 same full name) | 142.0 · 277 · 906 |
-| names and town | Korean shares | yes | 500 | 258 / 41 / 1 of 300 | 38.5 · 198 · 215 | 32 | 32 of 300 (22 same full name) | 45.3 · 83 · 215 |
-| names and town | Korean shares | yes | 1500 | 275 / 25 / 0 of 300 | 101.2 · 268 · 650 | 74 | 85 of 300 (56 same full name) | 125.8 · 258 · 664 |
+| names and town | Korean shares | no | 500 | 263 / 36 / 1 of 300 | 25.7 · 146 · 223 | 4 | 20 of 300 (15 same full name) | 22.2 · 79 · 214 |
+| names and town | Korean shares | no | 1500 | 276 / 24 / 0 of 300 | 64.9 · 133 · 677 | 33 | 39 of 300 (24 same full name) | 55.8 · 132 · 505 |
+| names and town | Korean shares | yes | 500 | 261 / 39 / 0 of 300 | 27.2 · 146 · 223 | 3 | 19 of 300 (14 same full name) | 23.7 · 80 · 214 |
+| names and town | Korean shares | yes | 1500 | 277 / 23 / 0 of 300 | 70.7 · 133 · 677 | 33 | 36 of 300 (24 same full name) | 61.9 · 132 · 505 |
 
 - With an identifying field (date of birth, an identity number) the question is easy at every size.
 - With names and a town only, the gray candidates a returning record brings grow with the known population,
-  and with surnames as concentrated as in Korea strangers start to classify as `Match` — 30% of them at
-  1,500 known people. Two in three of those share the known person's full name: those fields cannot tell
-  them apart, and no weighting will.
-- Value frequencies lower that only a little (90 → 85 strangers at 1,500; at 500 the wrong matches among
-  returning records went from 30 to 32): most of what is left agrees on the full name, which they cannot
+  and with surnames as concentrated as in Korea strangers start to classify as `Match` — 13% of them at
+  1,500 known people, against 2% with Febrl's surnames. Three in five of those share the known person's
+  full name: those fields cannot tell them apart, and no weighting will.
+- Value frequencies lower that only a little (39 → 36 strangers at 1,500; the wrong matches among
+  returning records stayed at 33): most of what is left agrees on the full name, which they cannot
   discount. They are the standard correction for unevenly common values, kept as an
   opt-in; the lever that changes this table is a discriminating field.
 

@@ -525,7 +525,9 @@ public class FebrlLinkageMeasurement(ITestOutputHelper output)
             ("kang", 2.3), ("jo", 2.1), ("yoon", 2.1), ("jang", 2.0), ("lim", 1.8),
             .. Enumerable.Range(0, 100).Select(i => ($"other{i:00}", 0.361)),
         ];
-        var point = (uint)entity.Aggregate(17, (h, c) => (h * 31) + c) % 1_000_000 / 1_000_000.0 * shares.Sum(s => s.Share);
+        // A digest, not a rolling hash of the id: ids that differ in their last digits («rec-12», «rec-13») have rolling hashes a few
+        // steps apart, which landed four people in five on one surname instead of the shares above.
+        var point = BitConverter.ToUInt32(SHA256.HashData(Encoding.UTF8.GetBytes(entity))) / (uint.MaxValue + 1.0) * shares.Sum(s => s.Share);
         foreach (var (name, share) in shares)
         {
             if ((point -= share) < 0)

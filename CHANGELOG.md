@@ -24,7 +24,7 @@ every published version has a section here.
 
 ### Changed
 
-- Built against HoneAI.Abstractions 0.25.0 (from 0.23.0); no change to what Eyu proposes.
+- Built against HoneAI.Abstractions 0.26.0 (from 0.23.0); no change to what Eyu proposes.
 
 ## 0.25.2
 

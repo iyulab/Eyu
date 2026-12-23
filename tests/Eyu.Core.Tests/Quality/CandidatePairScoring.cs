@@ -34,6 +34,21 @@ internal static class CandidatePairScoring
         Count(pairs, p => p.Classification == LinkageClassification.Match
             || (p.Classification == LinkageClassification.GrayZone && p.IsMatch));
 
+    /// <summary>The pipeline: the pre-filter's own answer where it is sure, the model's (by index) in the gray zone.</summary>
+    public static PairCounts Adjudicated(IReadOnlyList<ScoredPair> pairs, Func<int, bool> modelSaysMatch) =>
+        Answered(pairs, i => pairs[i].Classification == LinkageClassification.Match
+            || (pairs[i].Classification == LinkageClassification.GrayZone && modelSaysMatch(i)));
+
+    /// <summary>One answer per pair (by index), whoever gave it.</summary>
+    public static PairCounts Answered(IReadOnlyList<ScoredPair> pairs, Func<int, bool> saysMatch)
+    {
+        var said = Enumerable.Range(0, pairs.Count).Select(saysMatch).ToList();
+        return new PairCounts(
+            pairs.Where((p, i) => said[i] && p.IsMatch).Count(),
+            pairs.Where((p, i) => said[i] && !p.IsMatch).Count(),
+            pairs.Where((p, i) => !said[i] && p.IsMatch).Count());
+    }
+
     public static double GrayShare(IReadOnlyList<ScoredPair> pairs) =>
         pairs.Count == 0 ? 0 : (double)pairs.Count(p => p.Classification == LinkageClassification.GrayZone) / pairs.Count;
 

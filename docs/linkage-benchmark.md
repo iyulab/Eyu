@@ -385,6 +385,34 @@ sets, Jaro-Winkler on one line (0.90) against the top of a common name compariso
   pairs missed) — the same with levels as without, and no room to show a difference.
 - The default comparison stays exact; levels are a choice per comparison, like the method.
 
+### The pre-filter and a model together
+
+Everything above stops where the pipeline hands a pair to the model. Here the model answers: every test pair of three
+sets as one call of two records, a match when the answer has one entity both records denote. Token Jaccard ≥ 0.50, the
+parameters fitted as above; `qwen4-35b-a3b` with thinking off, temperature 0, prompt fingerprint `86b45d32`. The
+prompt is the general one — it does not say the records are products. Precision / recall / F1, with the 95 %
+interval of F1 over redraws of the pairs:
+
+| set | test pairs (matches) | gray share | pre-filter alone: F1 | **pre-filter + model** | model on every pair, no evidence |
+|---|---|---|---|---|---|
+| Textual / Abt-Buy | 1,916 (206) | 1.00 | 0.019 | 0.951 / 0.476 / **0.634** [0.57, 0.69] | 0.935 / 0.563 / 0.703 [0.64, 0.76] |
+| Structured / Walmart-Amazon | 2,049 (193) | 0.93 | 0.401 | 0.492 / 0.803 / **0.610** [0.56, 0.66] | 0.497 / 0.808 / 0.615 [0.56, 0.66] |
+| Structured / Amazon-Google | 2,293 (234) | 0.99 | 0.136 | 0.525 / 0.632 / **0.574** [0.52, 0.62] | 0.524 / 0.598 / 0.559 [0.51, 0.60] |
+
+- **The model does the work on these sets.** It lifts F1 from 0.02–0.40 to 0.57–0.63, but the pre-filter settles
+  almost nothing: 93 to 100 pairs of 100 go to the model, so here it saves no calls.
+- **Its evidence does not help here, and may hurt.** Asked without it the model does as well on two sets and better on
+  Abt-Buy, where the fitted ratios carry almost nothing and still lean against a match.
+- **This is well below matchers trained on these sets** (Li et al., cited above, table 5). It is an untrained
+  pipeline with a small model that was not allowed to think.
+- **What it does not show**: a larger model, or this one with thinking on — tried on a few dozen pairs only, too few to
+  report; or other wordings of the question. At most four calls a column got no readable answer and count as no
+  match. Accuracy on public benchmarks may also flatter a model that has seen them.
+
+`EYU_DEEPMATCHER_OUT=<directory> dotnet test tests/Eyu.Core.Tests -p:IncludeEyuLlmLiveTests=true --filter-class
+Eyu.Core.Tests.Live.Llm.DeepMatcherModelMeasurement` repeats it against any OpenAI-compatible endpoint
+(`EYU_LLM_ENDPOINT`, `EYU_LLM_API_KEY`, `EYU_LLM_MODEL`); two calls a pair, about two hours a set at six at a time.
+
 Reproducing:
 
 ```

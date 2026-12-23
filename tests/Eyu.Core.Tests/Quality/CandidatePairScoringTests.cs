@@ -35,6 +35,15 @@ public class CandidatePairScoringTests
     }
 
     [Fact]
+    public void The_model_answers_only_where_the_pre_filter_is_not_sure()
+    {
+        // A model that is always right reaches the ceiling; one that says yes to everything adds only the gray zone's non-matches.
+        Assert.Equal(CandidatePairScoring.GrayAdjudicatedCorrectly(Pairs), CandidatePairScoring.Adjudicated(Pairs, i => Pairs[i].IsMatch));
+        Assert.Equal(CandidatePairScoring.PreFilterAlone(Pairs), CandidatePairScoring.Adjudicated(Pairs, _ => false));
+        Assert.Equal(new PairCounts(3, Pairs.Length - 3, 0), CandidatePairScoring.Answered(Pairs, _ => true));
+    }
+
+    [Fact]
     public void The_oracle_threshold_is_the_best_cut_over_the_ratios()
     {
         var (f1, threshold) = CandidatePairScoring.OracleThreshold(Pairs);

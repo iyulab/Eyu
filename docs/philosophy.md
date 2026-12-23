@@ -265,7 +265,10 @@ cases — never against the raw self-reported number alone. External
 calibration (Platt scaling, temperature scaling, or an equivalent) is a
 consumer- or `IModelClient`-implementation concern; Eyu's contract does not
 mandate one specific technique, but it does mandate that raw confidence
-never be trusted uncalibrated.
+never be trusted uncalibrated. The opposite case exists too: with one model on one
+public task the stated number did sort right proposals from wrong ones
+([status](status.md#whether-a-stated-confidence-says-anything)). That is why the
+rule is to count on your own cases, not to discard the number.
 
 The three tiers are exposed as code rather than as prose the caller must
 re-implement: `RoutingPolicy` (one `RoutingThresholds` pair per

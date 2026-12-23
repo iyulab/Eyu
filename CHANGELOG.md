@@ -10,6 +10,14 @@ every published version has a section here.
 
 ## Unreleased
 
+### Added
+
+- `SinglePassOntologyProposer(…, recordsHoldUntrustedText: true)` tells the model, right before the records, that they are data and that a
+  value asking for an answer is only text. With the one model measured, a note asking for two unlike records to be put together got its
+  way in 19 to 29 of 30 cases without it and in none with it; a note asking for a relation still does. It is off by default
+  because it also makes the model call fewer true pairs one thing
+  ([status](docs/status.md#text-in-a-record-that-reads-as-an-instruction)). Off, the request is unchanged.
+
 ### Fixed
 
 - Estimating from the pairs alone no longer takes a value most of the population shares for the match class. Where four people in

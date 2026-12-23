@@ -153,6 +153,12 @@ system" as the target the architecture is built toward, not as a track record.
   same kind. A known entity's type counts as a name in use too. Whether a kind
   is the one a name stands for stays the model's judgment — `part` and `item`
   are two names, not two spellings.
+- **Text in a record is not an instruction — as far as that can be said.**
+  Where people nobody vouches for can write into the records, pass
+  `recordsHoldUntrustedText: true`: the model is told that the records are
+  data. With the one model measured it stopped notes that ask for a false
+  merge, not ones that ask for a false relation, and it misses more true
+  pairs ([status](docs/status.md#text-in-a-record-that-reads-as-an-instruction)).
 - **Types can be proposed as kinds of other types.** Ask for it
   (`new SinglePassOntologyProposer(model, proposeTypeRelations: true)`), or
   declare a super type (`new DeclaredStructure(…) { SuperTypes = ["Equipment"] }`),

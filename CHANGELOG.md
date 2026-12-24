@@ -33,7 +33,7 @@ every published version has a section here.
 ### Changed
 
 - Built against HoneAI.Abstractions 0.26.0 (from 0.23.0); no change to what Eyu proposes.
-- Built against Formbase.Core 0.42.1 (from 0.39.2); no change to what Eyu proposes.
+- Built against Formbase.Core 0.43.0 (from 0.39.2); no change to what Eyu proposes.
 
 ## 0.25.2
 
